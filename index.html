@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おかねのがっこう 漫画カルーセル</title>
+<meta name="claude:search" content="全10枚の漫画を、SNSのカルーセル広告のように1枚ずつ横にめくって見られる確認用ページ。スワイプ、左右ボタン、矢印キー、下の点で移動できる。正方形の漫画画像が中央に大きく表示される。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe7da,#1b1814);--card:light-dark(#fffdf8,#26221d);--ink:light-dark(#2a241d,#f1e9dc);--sub:light-dark(#76695a,#b5a895);--acc:#d9822b;--line:light-dark(#ddd2c2,#3a342c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:grid;place-items:center;padding:20px 12px 32px}
+main{width:min(100%,560px)}
+h1{font-size:clamp(22px,5vw,30px);line-height:1.15;margin:0 0 4px;font-weight:700}
+p.lead{margin:0 0 16px;color:var(--sub);font-size:14px}
+.post{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgb(60 40 20/.12)}
+.frame{position:relative}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.track figure{flex:0 0 100%;margin:0;scroll-snap-align:center;aspect-ratio:1;background:#fff}
+.track img{width:100%;height:100%;display:block;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.count{position:absolute;top:12px;right:12px;background:rgb(20 16 12/.7);color:#fff;font-size:13px;padding:3px 10px;border-radius:99px;font-variant-numeric:tabular-nums}
+.nav{position:absolute;top:50%;translate:0 -50%;width:44px;height:44px;border-radius:50%;border:0;background:rgb(255 255 255/.92);color:#2a241d;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgb(0 0 0/.25);display:grid;place-items:center;transition:opacity .2s}
+.nav:focus-visible,.dots button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.nav[disabled]{opacity:0;pointer-events:none}
+#prev{left:10px}#next{right:10px}
+.bar{display:flex;align-items:center;justify-content:center;padding:12px 14px 14px}
+.dots{display:flex;gap:2px}
+.dots button{width:22px;height:28px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.dots button::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--line);transition:background .2s,scale .2s}
+.dots button[aria-current=true]::after{background:var(--acc);scale:1.25}
+.cap{padding:0 16px 16px;font-size:14px;color:var(--sub)}
+.cap b{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.track{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>おかねのがっこう</h1>
+<p class="lead">漫画カルーセル 全10枚（確認用）。スワイプ、または左右の矢印でめくれます。</p>
+<div class="post">
+  <div class="frame">
+    <div class="track" id="track" tabindex="0" aria-label="漫画 全10枚"></div>
+    <span class="count" id="count">1 / 10</span>
+    <button class="nav" id="prev" aria-label="前へ">‹</button>
+    <button class="nav" id="next" aria-label="次へ">›</button>
+  </div>
+  <div class="bar"><div class="dots" id="dots"></div></div>
+  <div class="cap"><b>春日工務店</b>　家族で「お金」について考える会、おかねのがっこう。</div>
+</div>
+</main>
+<script>
+{
+const N=10,pad=i=>String(i).padStart(2,'0');
+const track=document.getElementById('track'),dots=document.getElementById('dots'),count=document.getElementById('count'),prev=document.getElementById('prev'),next=document.getElementById('next');
+track.innerHTML=Array.from({length:N},(_,i)=>`<figure><img src="img/${pad(i+1)}.jpg" alt="漫画 ${i+1}枚目" ${i>1?'loading="lazy"':''} draggable="false"></figure>`).join('');
+dots.innerHTML=Array.from({length:N},(_,i)=>`<button aria-label="${i+1}枚目へ"></button>`).join('');
+let cur=0;
+const go=i=>{i=Math.max(0,Math.min(N-1,i));track.scrollTo({left:i*track.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+const show=i=>{cur=i;count.textContent=`${i+1} / ${N}`;prev.disabled=i===0;next.disabled=i===N-1;[...dots.children].forEach((b,k)=>b.setAttribute('aria-current',k===i))};
+let raf;track.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>show(Math.round(track.scrollLeft/track.clientWidth)))});
+prev.addEventListener('click',()=>go(cur-1));next.addEventListener('click',()=>go(cur+1));
+dots.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go([...dots.children].indexOf(b))});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(cur+1);e.preventDefault()}else if(e.key==='ArrowLeft'){go(cur-1);e.preventDefault()}});
+addEventListener('resize',()=>track.scrollTo({left:cur*track.clientWidth}));
+show(0);
+}
+</script>
+</body>
+</html>
